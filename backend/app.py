@@ -22,9 +22,17 @@ app = Flask(
 )
 CORS(app)
 
-# ─── Load Models ───────────────────────────────────────────────
+# ─── Auto-train if models missing (e.g. first Render deploy) ──
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODELS_DIR = os.path.join(BASE, 'models')
+
+if not os.path.exists(os.path.join(MODELS_DIR, 'logistic_regression.pkl')):
+    print("Models not found — training now (first boot)...")
+    import subprocess
+    subprocess.run([sys.executable, os.path.join(BASE, 'train_models.py')], check=True)
+    print("Training complete.")
+
+# ─── Load Models ───────────────────────────────────────────────
 
 lr_model      = joblib.load(os.path.join(MODELS_DIR, 'logistic_regression.pkl'))
 rf_model      = joblib.load(os.path.join(MODELS_DIR, 'random_forest.pkl'))
