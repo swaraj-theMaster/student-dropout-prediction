@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Dropout Prediction System — VIT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+<!-- ── NAV ── -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <span class="brand-icon">◈</span>
+    <span class="brand-text">DropSight<span class="brand-accent">.AI</span></span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#" class="nav-link active" data-page="dashboard" onclick="showPage('dashboard')">Dashboard</a></li>
+    <li><a href="#" class="nav-link" data-page="predict" onclick="showPage('predict')">Predict</a></li>
+    <li><a href="#" class="nav-link" data-page="models" onclick="showPage('models')">Models</a></li>
+    <li><a href="#" class="nav-link" data-page="analytics" onclick="showPage('analytics')">Analytics</a></li>
+    <li><a href="#" class="nav-link" data-page="students" onclick="showPage('students')">Students</a></li>
+  </ul>
+  <div class="nav-badge">VIT ML Project</div>
+</nav>
+
+<!-- ════════════════════════════════════ -->
+<!-- PAGE: DASHBOARD                      -->
+<!-- ════════════════════════════════════ -->
+<div id="page-dashboard" class="page active">
+  <section class="hero">
+    <div class="hero-bg-grid"></div>
+    <div class="hero-content">
+      <div class="hero-tag">CH2223 · Machine Learning</div>
+      <h1 class="hero-title">Student Dropout<br/><span class="gradient-text">Prediction System</span></h1>
+      <p class="hero-sub">An adaptive weighted soft-voting ensemble of Logistic Regression, Random Forest & XGBoost — built to identify at-risk students before it's too late.</p>
+      <div class="hero-actions">
+        <button class="btn-primary" onclick="showPage('predict')">Predict Student Risk</button>
+        <button class="btn-ghost" onclick="showPage('models')">View Model Metrics</button>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="orbit-ring ring-1"></div>
+      <div class="orbit-ring ring-2"></div>
+      <div class="orbit-ring ring-3"></div>
+      <div class="center-icon">◈</div>
+      <div class="orbit-dot dot-1"></div>
+      <div class="orbit-dot dot-2"></div>
+      <div class="orbit-dot dot-3"></div>
+    </div>
+  </section>
+
+  <!-- Stats Row -->
+  <section class="stats-section">
+    <div class="stat-card" id="stat-total">
+      <div class="stat-icon">👥</div>
+      <div class="stat-value" id="stat-total-val">—</div>
+      <div class="stat-label">Total Students</div>
+    </div>
+    <div class="stat-card danger" id="stat-dropout">
+      <div class="stat-icon">⚠️</div>
+      <div class="stat-value" id="stat-dropout-val">—</div>
+      <div class="stat-label">At-Risk Students</div>
+    </div>
+    <div class="stat-card success" id="stat-safe">
+      <div class="stat-icon">✅</div>
+      <div class="stat-value" id="stat-safe-val">—</div>
+      <div class="stat-label">Safe Students</div>
+    </div>
+    <div class="stat-card accent" id="stat-acc">
+      <div class="stat-icon">🎯</div>
+      <div class="stat-value" id="stat-acc-val">—</div>
+      <div class="stat-label">Ensemble Accuracy</div>
+    </div>
+    <div class="stat-card purple" id="stat-auc">
+      <div class="stat-icon">📈</div>
+      <div class="stat-value" id="stat-auc-val">—</div>
+      <div class="stat-label">Ensemble AUC Score</div>
+    </div>
+  </section>
+
+  <!-- Charts Row -->
+  <section class="charts-section">
+    <div class="chart-card wide">
+      <div class="chart-header">
+        <h3>Model Performance Comparison</h3>
+        <span class="chart-badge">Accuracy · F1 · AUC</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-comparison"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <h3>Dropout Distribution</h3>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-donut"></canvas></div>
+    </div>
+  </section>
+</div>
+
+<!-- ════════════════════════════════════ -->
+<!-- PAGE: PREDICT                        -->
+<!-- ════════════════════════════════════ -->
+<div id="page-predict" class="page">
+  <div class="page-header">
+    <h2>Student Risk Assessment</h2>
+    <p>Fill in student details to predict dropout probability using the Proposed Ensemble algorithm.</p>
+  </div>
+
+  <div class="predict-layout">
+    <div class="form-panel">
+      <div class="form-section">
+        <h4 class="form-section-title">📋 Personal Information</h4>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Age</label>
+            <input type="number" id="f-age" min="17" max="30" value="19" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label>Gender</label>
+            <select id="f-gender" class="form-input">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Family Income</label>
+            <select id="f-income" class="form-input">
+              <option value="Low">Low</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="High">High</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Parent Education</label>
+            <select id="f-edu" class="form-input">
+              <option value="None">None</option>
+              <option value="Primary">Primary</option>
+              <option value="Secondary" selected>Secondary</option>
+              <option value="Tertiary">Tertiary</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Distance from College</label>
+            <select id="f-dist" class="form-input">
+              <option value="<10km" selected>&lt;10 km</option>
+              <option value="10-50km">10–50 km</option>
+              <option value=">50km">&gt;50 km</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Current Semester</label>
+            <input type="number" id="f-sem" min="1" max="8" value="3" class="form-input" />
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h4 class="form-section-title">📚 Academic Performance</h4>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>GPA (0–10)</label>
+            <input type="number" id="f-gpa" min="0" max="10" step="0.1" value="7.2" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label>Attendance Rate (%)</label>
+            <input type="number" id="f-att" min="0" max="100" step="0.1" value="78" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label>Backlogs</label>
+            <input type="number" id="f-backlogs" min="0" max="10" value="0" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label>Previous Failures</label>
+            <input type="number" id="f-failures" min="0" max="5" value="0" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label>Study Hours/Week</label>
+            <input type="number" id="f-study" min="0" max="60" step="0.5" value="15" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label>Lab Performance (%)</label>
+            <input type="number" id="f-lab" min="0" max="100" step="0.1" value="72" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label>Assignment Completion (%)</label>
+            <input type="number" id="f-assign" min="0" max="100" step="0.1" value="80" class="form-input" />
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h4 class="form-section-title">🧠 Well-being & Support</h4>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Mental Health Score (0–100)</label>
+            <input type="number" id="f-mh" min="0" max="100" value="70" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label>Peer Support Score (0–100)</label>
+            <input type="number" id="f-peer" min="0" max="100" value="65" class="form-input" />
+          </div>
+        </div>
+        <div class="checkbox-grid">
+          <label class="checkbox-label">
+            <input type="checkbox" id="f-scholarship" /> Has Scholarship
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="f-job" /> Part-time Job
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="f-extra" /> Extracurricular
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="f-internet" checked /> Internet Access
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="f-firstgen" /> First-gen Student
+          </label>
+        </div>
+      </div>
+
+      <button class="btn-primary full-width predict-btn" onclick="runPrediction()">
+        <span class="btn-icon">◈</span> Analyze & Predict
+      </button>
+    </div>
+
+    <!-- Results Panel -->
+    <div class="result-panel" id="result-panel">
+      <div class="result-placeholder" id="result-placeholder">
+        <div class="placeholder-icon">◈</div>
+        <p>Fill in student details and click<br/><strong>Analyze & Predict</strong> to see results</p>
+      </div>
+      <div class="result-content" id="result-content" style="display:none;">
+        <div class="result-header">
+          <div class="risk-meter-wrap">
+            <canvas id="chart-gauge" width="200" height="120"></canvas>
+          </div>
+          <div class="risk-badge-wrap">
+            <div class="risk-label">Dropout Probability</div>
+            <div class="risk-value" id="res-prob">—</div>
+            <div class="risk-chip" id="res-chip">—</div>
+          </div>
+        </div>
+        <div class="model-probs" id="model-probs">
+          <h4>Individual Model Probabilities</h4>
+          <div id="prob-bars"></div>
+        </div>
+        <div class="factors-section" id="factors-section">
+          <h4>Contributing Risk Factors</h4>
+          <div id="factors-list"></div>
+        </div>
+        <div class="recommendation-box" id="rec-box">
+          <h4>📌 Recommended Action</h4>
+          <p id="rec-text"></p>
+        </div>
+        <button class="btn-ghost full-width" onclick="resetForm()">← New Prediction</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════ -->
+<!-- PAGE: MODELS                         -->
+<!-- ════════════════════════════════════ -->
+<div id="page-models" class="page">
+  <div class="page-header">
+    <h2>Model Architecture & Metrics</h2>
+    <p>Detailed comparison of all three base algorithms and the proposed ensemble.</p>
+  </div>
+
+  <!-- Proposed Algorithm Banner -->
+  <div class="algo-banner">
+    <div class="algo-banner-title">⚗️ Proposed Algorithm: Adaptive Weighted Soft Voting Ensemble</div>
+    <div class="algo-banner-desc">
+      Three base classifiers — Logistic Regression, Random Forest, and XGBoost — are trained independently.
+      Each is assigned an adaptive weight proportional to its individual ROC-AUC score.
+      Final prediction = <code>w₁·P(LR) + w₂·P(RF) + w₃·P(XGB)</code>.
+      This reduces variance while preserving the strengths of each model.
+    </div>
+    <div class="weight-chips" id="weight-chips">
+      <span class="w-chip">LR weight: <b id="w-lr">—</b></span>
+      <span class="w-chip">RF weight: <b id="w-rf">—</b></span>
+      <span class="w-chip">XGB weight: <b id="w-xgb">—</b></span>
+    </div>
+  </div>
+
+  <!-- Metrics Table -->
+  <div class="metrics-table-wrap">
+    <table class="metrics-table">
+      <thead>
+        <tr>
+          <th>Algorithm</th>
+          <th>Accuracy</th>
+          <th>Precision</th>
+          <th>Recall</th>
+          <th>F1-Score</th>
+          <th>AUC-ROC</th>
+        </tr>
+      </thead>
+      <tbody id="metrics-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- Confusion Matrices -->
+  <div class="cm-section">
+    <h3>Confusion Matrices</h3>
+    <div class="cm-grid" id="cm-grid"></div>
+  </div>
+
+  <!-- ROC Curve Chart -->
+  <div class="chart-card">
+    <div class="chart-header">
+      <h3>ROC Curves — All Models</h3>
+      <span class="chart-badge">Higher = Better</span>
+    </div>
+    <div class="chart-wrap"><canvas id="chart-roc"></canvas></div>
+  </div>
+
+  <!-- Feature Importance -->
+  <div class="chart-card">
+    <div class="chart-header">
+      <h3>Feature Importance (Random Forest)</h3>
+    </div>
+    <div class="chart-wrap"><canvas id="chart-fi"></canvas></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════ -->
+<!-- PAGE: ANALYTICS                      -->
+<!-- ════════════════════════════════════ -->
+<div id="page-analytics" class="page">
+  <div class="page-header">
+    <h2>Dataset Analytics</h2>
+    <p>Exploratory analysis of the 2,000-student synthetic dataset.</p>
+  </div>
+  <div class="analytics-grid">
+    <div class="chart-card">
+      <div class="chart-header"><h3>Dropout Rate by Family Income</h3></div>
+      <div class="chart-wrap"><canvas id="chart-income"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header"><h3>Dropout Rate by Semester</h3></div>
+      <div class="chart-wrap"><canvas id="chart-semester"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header"><h3>GPA Distribution by Dropout Status</h3></div>
+      <div class="chart-wrap"><canvas id="chart-gpa"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header"><h3>Dropout Rate by Number of Backlogs</h3></div>
+      <div class="chart-wrap"><canvas id="chart-backlogs"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════ -->
+<!-- PAGE: STUDENTS                       -->
+<!-- ════════════════════════════════════ -->
+<div id="page-students" class="page">
+  <div class="page-header">
+    <h2>Student Records</h2>
+    <p>Browse, search, and filter all 2,000 students in the dataset.</p>
+  </div>
+
+  <!-- Filters Bar -->
+  <div class="students-toolbar">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input type="text" id="stu-search" class="form-input search-input" placeholder="Search by ID, gender, income, education…" oninput="debounceStudents()" />
+    </div>
+    <div class="filter-group">
+      <select id="stu-dropout" class="form-input filter-select" onchange="loadStudents(1)">
+        <option value="">All Students</option>
+        <option value="1">At-Risk (Dropout)</option>
+        <option value="0">Safe (Retained)</option>
+      </select>
+      <select id="stu-income" class="form-input filter-select" onchange="loadStudents(1)">
+        <option value="">All Incomes</option>
+        <option value="Low">Low Income</option>
+        <option value="Medium">Medium Income</option>
+        <option value="High">High Income</option>
+      </select>
+      <select id="stu-gender" class="form-input filter-select" onchange="loadStudents(1)">
+        <option value="">All Genders</option>
+        <option value="Male">Male</option>
+        <option value="Female">Female</option>
+      </select>
+      <select id="stu-perpage" class="form-input filter-select" onchange="loadStudents(1)">
+        <option value="20">20 / page</option>
+        <option value="50">50 / page</option>
+        <option value="100">100 / page</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Stats strip -->
+  <div class="stu-stats-strip" id="stu-stats-strip">
+    <span id="stu-total-label">— students found</span>
+    <span class="strip-dot">·</span>
+    <span id="stu-risk-label" style="color:var(--danger)">— at-risk</span>
+    <span class="strip-dot">·</span>
+    <span id="stu-safe-label" style="color:var(--success)">— safe</span>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <table class="stu-table" id="stu-table">
+      <thead>
+        <tr>
+          <th class="sortable" onclick="sortStudents('id')">ID <span class="sort-arrow" id="sarr-id">↕</span></th>
+          <th class="sortable" onclick="sortStudents('age')">Age <span class="sort-arrow" id="sarr-age">↕</span></th>
+          <th>Gender</th>
+          <th class="sortable" onclick="sortStudents('gpa')">GPA <span class="sort-arrow" id="sarr-gpa">↕</span></th>
+          <th class="sortable" onclick="sortStudents('attendance_rate')">Attendance <span class="sort-arrow" id="sarr-attendance_rate">↕</span></th>
+          <th class="sortable" onclick="sortStudents('backlogs')">Backlogs <span class="sort-arrow" id="sarr-backlogs">↕</span></th>
+          <th class="sortable" onclick="sortStudents('previous_failures')">Failures <span class="sort-arrow" id="sarr-previous_failures">↕</span></th>
+          <th>Income</th>
+          <th class="sortable" onclick="sortStudents('mental_health_score')">Mental Health <span class="sort-arrow" id="sarr-mental_health_score">↕</span></th>
+          <th class="sortable" onclick="sortStudents('study_hours_per_week')">Study Hrs <span class="sort-arrow" id="sarr-study_hours_per_week">↕</span></th>
+          <th>Scholarship</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="stu-tbody">
+        <tr><td colspan="12" class="table-loading">Loading students…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div class="pagination" id="stu-pagination"></div>
+</div>
+
+<script src="/static/js/main.js?v=4"></script>
+</body>
+</html>
